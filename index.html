@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Financial Dashboard Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            transition: background-color 0.3s ease;
+            overscroll-behavior-y: contain;
+            background: #fafafa;
+        }
+        
+        /* Dark Mode */
+        .dark { background-color: #0a0a0a; }
+        .dark .bg-white { background-color: #1a1a1a; }
+        .dark .bg-gray-50 { background-color: #141414; }
+        .dark .bg-gray-100 { background-color: #1f1f1f; }
+        .dark .bg-gray-200 { background-color: #2a2a2a; }
+        .dark .text-gray-900 { color: #ffffff; }
+        .dark .text-gray-800 { color: #f5f5f5; }
+        .dark .text-gray-700 { color: #e0e0e0; }
+        .dark .text-gray-600 { color: #b0b0b0; }
+        .dark .text-gray-500 { color: #808080; }
+        .dark .text-gray-400 { color: #606060; }
+        .dark .border-gray-200 { border-color: #2a2a2a; }
+        .dark .border-gray-300 { border-color: #333333; }
+        
+        /* Professional Card */
+        .pro-card { 
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e5e5e5;
+            transition: all 0.2s ease;
+        }
+        .dark .pro-card { 
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+        }
+        .pro-card:hover {
+            border-color: #d0d0d0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .dark .pro-card:hover {
+            border-color: #3a3a3a;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        /* Minimal Button */
+        .btn-minimal {
+            background: white;
+            border: 1px solid #e5e5e5;
+            padding: 10px 16px;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .dark .btn-minimal {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            color: #e0e0e0;
+        }
+        .btn-minimal:hover {
+            background: #f5f5f5;
+            border-color: #d0d0d0;
+        }
+        .dark .btn-minimal:hover {
+            background: #2a2a2a;
+            border-color: #3a3a3a;
+        }
+        .btn-minimal:active {
+            transform: scale(0.98);
+        }
+        
+        /* Tab Professional */
+        .tab-pro {
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            color: #606060;
+            background: transparent;
+        }
+        .tab-pro:hover {
+            background: #f5f5f5;
+            color: #000;
+        }
+        .dark .tab-pro:hover {
+            background: #2a2a2a;
+            color: #fff;
+        }
+        .tab-pro.active {
+            background: #000;
+            color: #fff;
+        }
+        .dark .tab-pro.active {
+            background: #fff;
+            color: #000;
+        }
+        
+        /* Stat Card */
+        .stat-card {
+            padding: 20px;
+            border-left: 3px solid;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #404040; }
+        
+        /* Loading skeleton */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        .dark .skeleton {
+            background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+            background-size: 200% 100%;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* Number font */
+        .num { font-variant-numeric: tabular-nums; }
+        
+        /* Chart container */
+        .chart-container { 
+            position: relative; 
+            height: 280px;
+        }
+        .chart-container-small { 
+            position: relative; 
+            height: 200px;
+        }
+        
+        /* Professional gradient */
+        .pro-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* Hide scrollbar */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <script>
+        // ========== CONFIGURATION ==========
+        const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQX4L4v1XFtXoGhOQxAdiiygEbgiTI0so58wd1MeRr7fbPDwx7KwX2b-_2iXmghCyoQDruE0kJKCeBq/pub?gid=0&single=true&output=csv";
+        const USE_MOCKUP = SHEET_CSV_URL === "YOUR_GOOGLE_SHEET_CSV_URL";
+        const BUDGET_LIMIT = 15000;
+        const SAVINGS_GOAL = 50000;
+    </script>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-white dark:bg-black border-b border-gray-200 dark:border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Financial Dashboard</h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5" id="status-text">Loading...</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="toggleDarkMode()" class="btn-minimal">
+                        <span id="theme-icon">🌙</span>
+                    </button>
+                    <button onclick="refreshData()" class="btn-minimal">
+                        <span id="refresh-icon">↻</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        
+        <!-- Period Filter -->
+        <div class="flex gap-2 overflow-x-auto hide-scrollbar">
+            <button onclick="filterPeriod('all')" class="tab-pro active" id="tab-all">All Time</button>
+            <button onclick="filterPeriod('today')" class="tab-pro" id="tab-today">Today</button>
+            <button onclick="filterPeriod('week')" class="tab-pro" id="tab-week">This Week</button>
+            <button onclick="filterPeriod('month')" class="tab-pro" id="tab-month">This Month</button>
+        </div>
+
+        <!-- Charts Grid - TOP PRIORITY -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Chart 1: Income vs Expense Trend -->
+            <div class="pro-card p-6">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Income vs Expense Trend</h3>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Chart 2: Category Breakdown (Bar) -->
+            <div class="pro-card p-6">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Spending by Category</h3>
+                <div class="chart-container">
+                    <canvas id="categoryBarChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Chart 3: Expense Distribution (Doughnut) -->
+            <div class="pro-card p-6">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Expense Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Chart 4: Daily Spending Pattern -->
+            <div class="pro-card p-6">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Daily Spending Pattern</h3>
+                <div class="chart-container">
+                    <canvas id="dailyPatternChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Chart 5: Cumulative Expense -->
+            <div class="pro-card p-6">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Cumulative Expense</h3>
+                <div class="chart-container">
+                    <canvas id="cumulativeChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Chart 6: Budget Progress -->
+            <div class="pro-card p-6">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Budget Overview</h3>
+                <div class="chart-container">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <div class="pro-card stat-card border-l-green-500">
+                <div class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total Income</div>
+                <div class="text-2xl font-semibold text-gray-900 dark:text-white mt-2 num">+<span id="total-income">0</span></div>
+                <div class="text-xs text-green-600 dark:text-green-400 mt-1" id="income-trend">—</div>
+            </div>
+            
+            <div class="pro-card stat-card border-l-red-500">
+                <div class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total Expense</div>
+                <div class="text-2xl font-semibold text-gray-900 dark:text-white mt-2 num">-<span id="total-expense">0</span></div>
+                <div class="text-xs text-red-600 dark:text-red-400 mt-1" id="expense-trend">—</div>
+            </div>
+            
+            <div class="pro-card stat-card border-l-orange-500">
+                <div class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Fixed Costs</div>
+                <div class="text-2xl font-semibold text-gray-900 dark:text-white mt-2 num">-<span id="fixed-expense">0</span></div>
+                <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Rent + Utilities</div>
+            </div>
+            
+            <div class="pro-card stat-card border-l-blue-500">
+                <div class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Net Balance</div>
+                <div class="text-2xl font-semibold mt-2 num" id="net-balance">0</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Income - Expense</div>
+            </div>
+            
+        </div>
+
+        <!-- Budget & Savings -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Variable Budget Progress -->
+            <div class="pro-card p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Variable Budget</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Food + Entertainment + Others</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xl font-semibold text-gray-900 dark:text-white num"><span id="var-expense-display">0</span></div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">/ 15,000</div>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
+                    <div id="budget-progress" class="h-2 rounded-full transition-all duration-1000 bg-gray-900 dark:bg-white" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between text-sm mt-3">
+                    <span id="budget-status" class="text-gray-600 dark:text-gray-400">Within Budget</span>
+                    <span class="text-gray-900 dark:text-white font-medium">Remaining: <span id="budget-remaining" class="num">15,000</span></span>
+                </div>
+            </div>
+            
+            <!-- Savings Goal -->
+            <div class="pro-card p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Savings Goal</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Target: 50,000</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xl font-semibold text-gray-900 dark:text-white num"><span id="total-savings">0</span></div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400" id="savings-percentage">0%</div>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
+                    <div id="savings-progress" class="h-2 rounded-full transition-all duration-1000 bg-gradient-to-r from-green-500 to-emerald-600" style="width: 0%"></div>
+                </div>
+                <div class="text-sm mt-3 text-gray-600 dark:text-gray-400">
+                    <span id="savings-status">Keep saving!</span>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Top Expenses -->
+        <div class="pro-card p-6">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Top Expenses</h3>
+            <div id="top-expenses" class="space-y-3">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="pro-card p-6">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Recent Transactions</h3>
+            <div class="overflow-auto max-h-96">
+                <div id="transaction-list" class="space-y-2">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center text-xs text-gray-400 dark:text-gray-600 py-8">
+        <p>Financial Dashboard Pro v2.0</p>
+        <p class="mt-1">Professional financial management tool</p>
+    </footer>
+
+    <script>
+        // ========== GLOBAL VARIABLES ==========
+        let allTransactions = [];
+        let filteredTransactions = [];
+        let currentPeriod = 'all';
+        let charts = {};
+
+        // ========== MOCK DATA ==========
+        const mockData = [
+            ['13-02-2026', '120', 'รายจ่าย', 'ค่าอาหาร', 'Starbucks Coffee'],
+            ['13-02-2026', '85', 'รายจ่าย', 'ค่าอาหาร', 'Lunch'],
+            ['13-02-2026', '45', 'รายจ่าย', 'รายจ่ายอื่นๆ', 'Convenience Store'],
+            ['12-02-2026', '5500', 'รายจ่าย', 'ค่าเช่า', 'Monthly Rent'],
+            ['12-02-2026', '800', 'รายจ่าย', 'ค่าสาธารณูปโภค', 'Electricity'],
+            ['12-02-2026', '400', 'รายจ่าย', 'ค่าสาธารณูปโภค', 'Internet'],
+            ['11-02-2026', '650', 'รายจ่าย', 'ความบันเทิง', 'Steam Game'],
+            ['11-02-2026', '280', 'รายจ่าย', 'ค่าอาหาร', 'Shabu Restaurant'],
+            ['10-02-2026', '150', 'รายจ่าย', 'ค่าอาหาร', 'Breakfast'],
+            ['10-02-2026', '95', 'รายจ่าย', 'ค่าอาหาร', 'Coffee'],
+            ['09-02-2026', '450', 'รายจ่าย', 'ความบันเทิง', 'Movie + Popcorn'],
+            ['08-02-2026', '320', 'รายจ่าย', 'ค่าอาหาร', 'Dinner'],
+            ['07-02-2026', '180', 'รายจ่าย', 'รายจ่ายอื่นๆ', 'Personal Items'],
+            ['06-02-2026', '220', 'รายจ่าย', 'ค่าอาหาร', 'Lunch'],
+            ['05-02-2026', '3000', 'รายรับ', 'รายรับอื่นๆ', 'Freelance Project'],
+            ['04-02-2026', '390', 'รายจ่าย', 'ค่าอาหาร', 'Groceries'],
+            ['03-02-2026', '560', 'รายจ่าย', 'ความบันเทิง', 'Gaming Subscription'],
+            ['02-02-2026', '125', 'รายจ่าย', 'ค่าอาหาร', 'Brunch'],
+            ['01-02-2026', '25000', 'รายรับ', 'เงินเดือน', 'Monthly Salary'],
+        ];
+
+        // ========== DARK MODE ==========
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem('darkMode', isDark);
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#000000' : '#ffffff');
+            updateAllCharts();
+        }
+
+        function initDarkMode() {
+            const isDark = localStorage.getItem('darkMode') === 'true';
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
+            }
+        }
+
+        // ========== REFRESH DATA ==========
+        function refreshData() {
+            const icon = document.getElementById('refresh-icon');
+            icon.style.transform = 'rotate(360deg)';
+            icon.style.transition = 'transform 0.5s ease';
+            
+            initDashboard().then(() => {
+                setTimeout(() => {
+                    icon.style.transform = 'rotate(0deg)';
+                }, 500);
+            });
+        }
+
+        // ========== PERIOD FILTER ==========
+        function filterPeriod(period) {
+            currentPeriod = period;
+            
+            ['all', 'today', 'week', 'month'].forEach(p => {
+                const tab = document.getElementById(`tab-${p}`);
+                if (p === period) {
+                    tab.className = 'tab-pro active';
+                } else {
+                    tab.className = 'tab-pro';
+                }
+            });
+            
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            
+            if (period === 'all') {
+                filteredTransactions = [...allTransactions];
+            } else if (period === 'today') {
+                filteredTransactions = allTransactions.filter(t => {
+                    const tDate = parseThaiDate(t.Date);
+                    return tDate.toISOString().split('T')[0] === today;
+                });
+            } else if (period === 'week') {
+                const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                filteredTransactions = allTransactions.filter(t => {
+                    const tDate = parseThaiDate(t.Date);
+                    return tDate >= weekAgo;
+                });
+            } else if (period === 'month') {
+                filteredTransactions = allTransactions.filter(t => {
+                    const tDate = parseThaiDate(t.Date);
+                    return tDate.getMonth() === now.getMonth() && tDate.getFullYear() === now.getFullYear();
+                });
+            }
+            
+            processData(filteredTransactions);
+        }
+
+        // ========== PARSE DATE ==========
+        function parseThaiDate(dateStr) {
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return new Date(parts[2], parseInt(parts[1]) - 1, parts[0]);
+            }
+            return new Date(dateStr);
+        }
+
+        // ========== INIT DASHBOARD ==========
+        async function initDashboard() {
+            document.getElementById('status-text').textContent = 'Loading...';
+            
+            if (USE_MOCKUP) {
+                allTransactions = mockData.map(row => ({
+                    Date: row[0],
+                    Amount: parseFloat(row[1]),
+                    Type: row[2],
+                    Category: row[3],
+                    Note: row[4]
+                }));
+                
+                document.getElementById('status-text').innerHTML = '<span class="text-orange-500">Using mock data</span>';
+                filteredTransactions = [...allTransactions];
+                processData(filteredTransactions);
+            } else {
+                try {
+                    const response = await fetch(SHEET_CSV_URL);
+                    const csvText = await response.text();
+                    
+                    Papa.parse(csvText, {
+                        header: true,
+                        complete: function(results) {
+                            allTransactions = results.data
+                                .filter(row => row['จำนวนเงิน'] && row['กลุ่ม'])
+                                .map(row => ({
+                                    Date: row['Date'] || row['วันที่'],
+                                    Amount: parseFloat(row['จำนวนเงิน'].toString().replace(/,/g, '')),
+                                    Type: row['รายรับ/รายจ่าย'],
+                                    Category: row['กลุ่ม'],
+                                    Note: row['หมายเหตุ']
+                                }));
+                            
+                            document.getElementById('status-text').innerHTML = '<span class="text-green-500">Live data</span>';
+                            filteredTransactions = [...allTransactions];
+                            processData(filteredTransactions);
+                        },
+                        error: function(err) {
+                            document.getElementById('status-text').innerHTML = '<span class="text-red-500">Load failed</span>';
+                        }
+                    });
+                } catch (error) {
+                    document.getElementById('status-text').innerHTML = '<span class="text-red-500">Error</span>';
+                }
+            }
+        }
+
+        // ========== PROCESS DATA ==========
+        function processData(transactions) {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let variableExpense = 0;
+            let fixedExpense = 0;
+            
+            const budgetCategories = ['ค่าอาหาร', 'ความบันเทิง', 'รายจ่ายอื่นๆ'];
+            const categorySum = { 'ค่าอาหาร': 0, 'ความบันเทิง': 0, 'รายจ่ายอื่นๆ': 0 };
+            
+            transactions.forEach(t => {
+                if (t.Type === 'รายรับ') {
+                    totalIncome += t.Amount;
+                } else if (t.Type === 'รายจ่าย') {
+                    totalExpense += t.Amount;
+                    
+                    if (budgetCategories.includes(t.Category)) {
+                        variableExpense += t.Amount;
+                        if (categorySum[t.Category] !== undefined) {
+                            categorySum[t.Category] += t.Amount;
+                        }
+                    } else {
+                        fixedExpense += t.Amount;
+                    }
+                }
+            });
+            
+            updateUI(totalIncome, totalExpense, variableExpense, fixedExpense, categorySum, transactions);
+        }
+
+        // ========== UPDATE UI ==========
+        function updateUI(income, totalExp, varExp, fixedExp, catSum, transactions) {
+            // Stats
+            document.getElementById('total-income').textContent = income.toLocaleString();
+            document.getElementById('total-expense').textContent = totalExp.toLocaleString();
+            document.getElementById('fixed-expense').textContent = fixedExp.toLocaleString();
+            document.getElementById('var-expense-display').textContent = varExp.toLocaleString();
+            
+            // Net balance
+            const netBalance = income - totalExp;
+            const netEl = document.getElementById('net-balance');
+            netEl.textContent = (netBalance >= 0 ? '+' : '') + netBalance.toLocaleString();
+            netEl.className = 'text-2xl font-semibold mt-2 num ' + (netBalance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400');
+            
+            // Budget
+            const percent = Math.min((varExp / BUDGET_LIMIT) * 100, 100);
+            const remaining = BUDGET_LIMIT - varExp;
+            document.getElementById('budget-progress').style.width = percent + '%';
+            document.getElementById('budget-remaining').textContent = Math.max(0, remaining).toLocaleString();
+            
+            if (percent < 50) {
+                document.getElementById('budget-status').textContent = 'Within Budget';
+            } else if (percent < 80) {
+                document.getElementById('budget-status').textContent = 'Getting Close';
+            } else if (percent < 100) {
+                document.getElementById('budget-status').textContent = 'Almost Exceeded';
+            } else {
+                document.getElementById('budget-status').textContent = 'Budget Exceeded';
+            }
+            
+            // Savings
+            const savings = netBalance > 0 ? netBalance : 0;
+            const savingsPercent = Math.min((savings / SAVINGS_GOAL) * 100, 100);
+            document.getElementById('savings-progress').style.width = savingsPercent + '%';
+            document.getElementById('savings-percentage').textContent = savingsPercent.toFixed(1) + '%';
+            document.getElementById('total-savings').textContent = savings.toLocaleString();
+            
+            if (savingsPercent >= 100) {
+                document.getElementById('savings-status').textContent = 'Goal achieved!';
+            } else if (savingsPercent >= 50) {
+                document.getElementById('savings-status').textContent = 'Halfway there!';
+            } else {
+                document.getElementById('savings-status').textContent = 'Keep saving!';
+            }
+            
+            // Charts
+            updateAllCharts(transactions, catSum);
+            
+            // Top expenses
+            updateTopExpenses(transactions);
+            
+            // Transaction list
+            updateTransactionList(transactions);
+        }
+
+        // ========== CHART COLORS ==========
+        function getChartColors() {
+            const isDark = document.documentElement.classList.contains('dark');
+            return {
+                text: isDark ? '#e0e0e0' : '#404040',
+                grid: isDark ? '#2a2a2a' : '#e5e5e5',
+                income: '#10b981',
+                expense: '#ef4444',
+                categories: ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
+            };
+        }
+
+        // ========== UPDATE ALL CHARTS ==========
+        function updateAllCharts(transactions, catSum) {
+            if (!transactions) {
+                transactions = filteredTransactions;
+                const budgetCategories = ['ค่าอาหาร', 'ความบันเทิง', 'รายจ่ายอื่นๆ'];
+                catSum = { 'ค่าอาหาร': 0, 'ความบันเทิง': 0, 'รายจ่ายอื่นๆ': 0 };
+                transactions.forEach(t => {
+                    if (t.Type === 'รายจ่าย' && budgetCategories.includes(t.Category)) {
+                        catSum[t.Category] += t.Amount;
+                    }
+                });
+            }
+            
+            updateTrendChart(transactions);
+            updateCategoryBarChart(catSum);
+            updateExpenseChart(catSum);
+            updateDailyPatternChart(transactions);
+            updateCumulativeChart(transactions);
+            updateBudgetChart(catSum);
+        }
+
+        // ========== CHART 1: TREND (LINE) ==========
+        function updateTrendChart(transactions) {
+            const ctx = document.getElementById('trendChart');
+            const colors = getChartColors();
+            
+            if (charts.trend) charts.trend.destroy();
+            
+            const dailyExpenses = {};
+            const dailyIncome = {};
+            
+            transactions.forEach(t => {
+                const date = t.Date;
+                if (t.Type === 'รายจ่าย') {
+                    dailyExpenses[date] = (dailyExpenses[date] || 0) + t.Amount;
+                } else {
+                    dailyIncome[date] = (dailyIncome[date] || 0) + t.Amount;
+                }
+            });
+            
+            const dates = [...new Set([...Object.keys(dailyExpenses), ...Object.keys(dailyIncome)])]
+                .sort((a, b) => parseThaiDate(a) - parseThaiDate(b))
+                .slice(-10);
+            
+            const expenseData = dates.map(d => dailyExpenses[d] || 0);
+            const incomeData = dates.map(d => dailyIncome[d] || 0);
+            
+            charts.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Income',
+                            data: incomeData,
+                            borderColor: colors.income,
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Expense',
+                            data: expenseData,
+                            borderColor: colors.expense,
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: { 
+                                color: colors.text,
+                                font: { family: 'Inter', size: 11, weight: '500' },
+                                usePointStyle: true,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: colors.text, font: { size: 10 } },
+                            grid: { color: colors.grid }
+                        },
+                        x: {
+                            ticks: { color: colors.text, font: { size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== CHART 2: CATEGORY BAR ==========
+        function updateCategoryBarChart(catSum) {
+            const ctx = document.getElementById('categoryBarChart');
+            const colors = getChartColors();
+            
+            if (charts.categoryBar) charts.categoryBar.destroy();
+            
+            const labels = ['Food', 'Entertainment', 'Others'];
+            const data = [catSum['ค่าอาหาร'], catSum['ความบันเทิง'], catSum['รายจ่ายอื่นๆ']];
+            
+            charts.categoryBar = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Amount',
+                        data: data,
+                        backgroundColor: colors.categories,
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => context.parsed.y.toLocaleString() + ' ฿'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: colors.text, font: { size: 10 } },
+                            grid: { color: colors.grid }
+                        },
+                        x: {
+                            ticks: { color: colors.text, font: { size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== CHART 3: EXPENSE DOUGHNUT ==========
+        function updateExpenseChart(catSum) {
+            const ctx = document.getElementById('expenseChart');
+            const colors = getChartColors();
+            
+            if (charts.expense) charts.expense.destroy();
+            
+            const labels = ['Food', 'Entertainment', 'Others'];
+            const data = [catSum['ค่าอาหาร'], catSum['ความบันเทิง'], catSum['รายจ่ายอื่นๆ']];
+            
+            charts.expense = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors.categories.slice(0, 3),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: colors.text,
+                                font: { family: 'Inter', size: 11, weight: '500' },
+                                padding: 15,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== CHART 4: DAILY PATTERN ==========
+        function updateDailyPatternChart(transactions) {
+            const ctx = document.getElementById('dailyPatternChart');
+            const colors = getChartColors();
+            
+            if (charts.dailyPattern) charts.dailyPattern.destroy();
+            
+            const dailyExpenses = {};
+            transactions.forEach(t => {
+                if (t.Type === 'รายจ่าย') {
+                    const date = t.Date;
+                    dailyExpenses[date] = (dailyExpenses[date] || 0) + t.Amount;
+                }
+            });
+            
+            const dates = Object.keys(dailyExpenses)
+                .sort((a, b) => parseThaiDate(a) - parseThaiDate(b))
+                .slice(-14);
+            const data = dates.map(d => dailyExpenses[d]);
+            
+            charts.dailyPattern = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Daily Spending',
+                        data: data,
+                        backgroundColor: colors.expense,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: colors.text, font: { size: 10 } },
+                            grid: { color: colors.grid }
+                        },
+                        x: {
+                            ticks: { color: colors.text, font: { size: 9 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== CHART 5: CUMULATIVE ==========
+        function updateCumulativeChart(transactions) {
+            const ctx = document.getElementById('cumulativeChart');
+            const colors = getChartColors();
+            
+            if (charts.cumulative) charts.cumulative.destroy();
+            
+            const dailyExpenses = {};
+            transactions.forEach(t => {
+                if (t.Type === 'รายจ่าย') {
+                    const date = t.Date;
+                    dailyExpenses[date] = (dailyExpenses[date] || 0) + t.Amount;
+                }
+            });
+            
+            const dates = Object.keys(dailyExpenses)
+                .sort((a, b) => parseThaiDate(a) - parseThaiDate(b));
+            
+            let cumulative = 0;
+            const cumulativeData = dates.map(d => {
+                cumulative += dailyExpenses[d];
+                return cumulative;
+            });
+            
+            charts.cumulative = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates.slice(-15),
+                    datasets: [{
+                        label: 'Cumulative Expense',
+                        data: cumulativeData.slice(-15),
+                        borderColor: colors.expense,
+                        backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: colors.text, font: { size: 10 } },
+                            grid: { color: colors.grid }
+                        },
+                        x: {
+                            ticks: { color: colors.text, font: { size: 9 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== CHART 6: BUDGET OVERVIEW ==========
+        function updateBudgetChart(catSum) {
+            const ctx = document.getElementById('budgetChart');
+            const colors = getChartColors();
+            
+            if (charts.budget) charts.budget.destroy();
+            
+            const totalVariable = catSum['ค่าอาหาร'] + catSum['ความบันเทิง'] + catSum['รายจ่ายอื่นๆ'];
+            const remaining = BUDGET_LIMIT - totalVariable;
+            
+            charts.budget = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Spent', 'Remaining'],
+                    datasets: [{
+                        data: [totalVariable, Math.max(0, remaining)],
+                        backgroundColor: [
+                            totalVariable > BUDGET_LIMIT ? '#ef4444' : '#404040',
+                            '#e5e5e5'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: colors.text,
+                                font: { family: 'Inter', size: 11, weight: '500' },
+                                padding: 15,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== TOP EXPENSES ==========
+        function updateTopExpenses(transactions) {
+            const expenses = transactions
+                .filter(t => t.Type === 'รายจ่าย')
+                .sort((a, b) => b.Amount - a.Amount)
+                .slice(0, 5);
+            
+            const container = document.getElementById('top-expenses');
+            
+            if (expenses.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-400 py-4 text-sm">No expenses yet</p>';
+                return;
+            }
+            
+            container.innerHTML = expenses.map((t, i) => `
+                <div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                    <div class="text-lg font-semibold text-gray-400 w-6">${i + 1}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-medium text-gray-900 dark:text-white text-sm truncate">${t.Note || t.Category}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">${t.Category} · ${t.Date}</div>
+                    </div>
+                    <div class="font-semibold text-gray-900 dark:text-white num">-${t.Amount.toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+
+        // ========== TRANSACTION LIST ==========
+        function updateTransactionList(transactions) {
+            const container = document.getElementById('transaction-list');
+            
+            if (transactions.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-400 py-8 text-sm">No transactions in this period</p>';
+                return;
+            }
+            
+            const recent = transactions.slice(0, 30);
+            
+            container.innerHTML = recent.map(t => {
+                const isIncome = t.Type === 'รายรับ';
+                return `
+                    <div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                        <div class="w-10 h-10 rounded-full ${isIncome ? 'bg-green-100 dark:bg-green-900' : 'bg-red-100 dark:bg-red-900'} flex items-center justify-center text-sm">
+                            ${isIncome ? '↑' : '↓'}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-medium text-gray-900 dark:text-white text-sm truncate">${t.Note || '-'}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">${t.Category} · ${t.Date}</div>
+                        </div>
+                        <div class="font-semibold ${isIncome ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} num">
+                            ${isIncome ? '+' : '-'}${t.Amount.toLocaleString()}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ========== INITIALIZE ==========
+        initDarkMode();
+        initDashboard();
+    </script>
+</body>
+</html>
